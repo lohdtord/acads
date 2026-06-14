@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator IP & IPK</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#8ce5ff;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+}
+
+.card{
+    background:white;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:8px;
+}
+
+input,select{
+    width:100%;
+    padding:8px;
+    border:1px solid #ccc;
+    border-radius:6px;
+}
+
+button{
+    border:none;
+    border-radius:6px;
+    padding:10px 15px;
+    cursor:pointer;
+}
+
+.primary{
+    background:#2563eb;
+    color:white;
+}
+
+.success{
+    background:#16a34a;
+    color:white;
+}
+
+.danger{
+    background:#dc2626;
+    color:white;
+}
+
+.summary{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+.box{
+    background:white;
+    border-radius:12px;
+    padding:20px;
+    text-align:center;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+.ip{
+    font-size:30px;
+    font-weight:bold;
+    color:#dc2626;
+}
+
+.sks{
+    color:#666;
+}
+
+@media(max-width:700px){
+    table{
+        font-size:12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Kalkulator IP & IPK</h1>
+
+<button class="primary" onclick="addSemester()">
++ Tambah Semester
+</button>
+
+<br><br>
+
+<div id="semesterContainer"></div>
+
+<div class="card">
+    <h2>IPK Kumulatif</h2>
+
+    <div class="box">
+        <div class="ip" id="ipk">0.00</div>
+        <div class="sks" id="totalSks">0 SKS</div>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+const gradeMap = {
+    A:4.0,
+    AB:3.5,
+    B:3.0,
+    BC:2.5,
+    C:2.0,
+    D:1.0,
+    E:0.0
+};
+
+let semesterCount = 0;
+
+function addSemester(){
+
+    semesterCount++;
+
+    const card = document.createElement("div");
+
+    card.className = "card";
+    card.id = "semester-"+semesterCount;
+
+    card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2>Semester ${semesterCount}</h2>
+
+            <button
+                class="danger"
+                onclick="removeSemester(${semesterCount})">
+                Hapus Semester
+            </button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Mata Kuliah</th>
+                    <th>SKS</th>
+                    <th>Nilai</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody id="tbody-${semesterCount}">
+            </tbody>
+        </table>
+
+        <br>
+
+        <button
+            class="success"
+            onclick="addCourse(${semesterCount})">
+            + Tambah Mata Kuliah
+        </button>
+
+        <hr>
+
+        <h3>
+            IP Semester:
+            <span id="ip-sem-${semesterCount}">
+                0.00
+            </span>
+        </h3>
+
+        <h4>
+            Total SKS:
+            <span id="sks-sem-${semesterCount}">
+                0
+            </span>
+        </h4>
+    `;
+
+    document
+        .getElementById("semesterContainer")
+        .appendChild(card);
+
+    addCourse(semesterCount);
+}
+
+function removeSemester(id){
+
+    document
+        .getElementById("semester-"+id)
+        .remove();
+
+    calculateAll();
+}
+
+function addCourse(semesterId){
+
+    const tbody =
+        document.getElementById(
+            "tbody-"+semesterId
+        );
+
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+        <td>
+            <input
+                type="text"
+                placeholder="Nama Mata Kuliah">
+        </td>
+
+        <td>
+            <input
+                type="number"
+                min="0"
+                value="0"
+                onchange="calculateAll()">
+        </td>
+
+        <td>
+            <select onchange="calculateAll()">
+                <option>A</option>
+                <option>AB</option>
+                <option>B</option>
+                <option>BC</option>
+                <option>C</option>
+                <option>D</option>
+                <option>E</option>
+            </select>
+        </td>
+
+        <td>
+            <button
+                class="danger"
+                onclick="removeCourse(this)">
+                X
+            </button>
+        </td>
+    `;
+
+    tbody.appendChild(row);
+
+    row.querySelectorAll("input,select")
+        .forEach(el=>{
+            el.addEventListener(
+                "input",
+                calculateAll
+            );
+        });
+
+    calculateAll();
+}
+
+function removeCourse(btn){
+
+    btn.closest("tr").remove();
+
+    calculateAll();
+}
+
+function calculateAll(){
+
+    let totalMutu = 0;
+    let totalSKS = 0;
+
+    document
+        .querySelectorAll("[id^='tbody-']")
+        .forEach(tbody=>{
+
+            let semMutu = 0;
+            let semSKS = 0;
+
+            tbody.querySelectorAll("tr")
+                .forEach(row=>{
+
+                const sks =
+                    parseFloat(
+                        row.cells[1]
+                        .querySelector("input")
+                        .value
+                    ) || 0;
+
+                const grade =
+                    row.cells[2]
+                    .querySelector("select")
+                    .value;
+
+                const bobot =
+                    gradeMap[grade];
+
+                semMutu += sks*bobot;
+                semSKS += sks;
+
+            });
+
+            const id =
+                tbody.id.replace(
+                    "tbody-",
+                    ""
+                );
+
+            const ip =
+                semSKS===0
+                ?0
+                :semMutu/semSKS;
+
+            document.getElementById(
+                "ip-sem-"+id
+            ).textContent =
+                ip.toFixed(2);
+
+            document.getElementById(
+                "sks-sem-"+id
+            ).textContent =
+                semSKS;
+
+            totalMutu += semMutu;
+            totalSKS += semSKS;
+        });
+
+    const ipk =
+        totalSKS===0
+        ?0
+        :totalMutu/totalSKS;
+
+    document.getElementById(
+        "ipk"
+    ).textContent =
+        ipk.toFixed(2);
+
+    document.getElementById(
+        "totalSks"
+    ).textContent =
+        totalSKS + " SKS";
+}
+
+addSemester();
+
+</script>
+
+</body>
+</html>
